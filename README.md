@@ -54,7 +54,15 @@ The disc is 2.32.0 forever. That is the point of a disc.
 ## The plate
 
 <p align="center">
-  <img src="label/preview-900.png" alt="The disc label: black, with Open Late in red neon across the top, the SlowBooks Pro turtle logo, The Midnight Special in gold neon script, Version 2.32.0, Install Disc, slowbookspro.com, a neon coffee cup, and a small stub reading No. with a blank line for a hand-written number." width="460">
+  <img src="assets/disc-no-1.jpg" alt="A photo of the first printed disc on a dark blue surface: the black neon-sign label, with a hand-written 1 on the No. line." width="560">
+  <br>
+  <sub>No. 1, straight off the printer.</sub>
+</p>
+
+The artwork it was printed from:
+
+<p align="center">
+  <img src="label/preview-900.png" alt="The disc label: black, with Open Late in red neon across the top, the SlowBooks Pro turtle logo, The Midnight Special in gold neon script, Version 2.32.0, Install Disc, slowbookspro.com, a neon coffee cup, and a small stub reading No. with a blank line for a hand-written number." width="360">
 </p>
 
 The label prints straight onto an inkjet-printable disc. No sticker.
