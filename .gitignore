@@ -2,3 +2,6 @@ label/label.html
 label/label-white.html
 label/proof-guides*.png
 __pycache__/
+disc/build/
+disc/cache/
+*.iso
