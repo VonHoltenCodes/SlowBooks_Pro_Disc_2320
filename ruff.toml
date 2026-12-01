@@ -1,0 +1,6 @@
+# Lint settings for the build scripts. Errors and likely bugs only; no style rules.
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
