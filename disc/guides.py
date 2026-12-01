@@ -61,7 +61,12 @@ GROUPS: list[tuple[str, str, list[str]]] = [
     (
         "modes",
         "Modes for your kind of business",
-        ["contractor-mode", "nonprofit-module", "payroll-hr-module", "state-withholding"],
+        [
+            "contractor-mode",
+            "nonprofit-module",
+            "payroll-hr-module",
+            "state-withholding",
+        ],
     ),
     (
         "server",
@@ -141,7 +146,9 @@ def rewrite_link(
     if parts.scheme or url.startswith("//"):
         if url.startswith("//"):
             url = "https:" + url
-        elif parts.scheme == "http" and parts.netloc.endswith(("slowbookspro.com", "github.com")):
+        elif parts.scheme == "http" and parts.netloc.endswith(
+            ("slowbookspro.com", "github.com")
+        ):
             url = "https" + url[4:]
         return LinkResult(url, "external")
 
@@ -167,7 +174,9 @@ def rewrite_link(
         if cand in repo_files:
             target = cand
             break
-    is_dir = bool(target) and any(f.startswith(target.rstrip("/") + "/") for f in repo_files)
+    is_dir = bool(target) and any(
+        f.startswith(target.rstrip("/") + "/") for f in repo_files
+    )
     if not target or target == ".":
         new = f"{REPO_URL}/tree/{ref}"
     elif is_dir:
@@ -182,7 +191,9 @@ def rewrite_link(
 def media_for(guides: list[Guide], src: Path) -> dict[str, str]:
     """Every picture a guide refers to that exists in the repo, and where it goes."""
     media: dict[str, str] = {}
-    pat = re.compile(r"""(?:!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img[^>]*?\bsrc\s*=\s*["']([^"']+))""")
+    pat = re.compile(
+        r"""(?:!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img[^>]*?\bsrc\s*=\s*["']([^"']+))"""
+    )
     for g in guides:
         text = (src / g.source).read_text(encoding="utf-8")
         for m in pat.finditer(text):
@@ -193,8 +204,13 @@ def media_for(guides: list[Guide], src: Path) -> dict[str, str]:
             if ref.startswith("/"):  # a leading slash means the repo root, as on GitHub
                 resolved = posixpath.normpath(ref.lstrip("/"))
             else:
-                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(g.source), ref))
-            if resolved.startswith("..") or Path(resolved).suffix.lower() not in IMAGE_EXT:
+                resolved = posixpath.normpath(
+                    posixpath.join(posixpath.dirname(g.source), ref)
+                )
+            if (
+                resolved.startswith("..")
+                or Path(resolved).suffix.lower() not in IMAGE_EXT
+            ):
                 continue
             path = (src / resolved).resolve()
             if path.is_relative_to(src.resolve()) and path.is_file():
@@ -206,7 +222,9 @@ _TAG = re.compile(r"<(a|img)\b([^>]*)>", re.IGNORECASE)
 _ATTR = re.compile(r"""\b(href|src)\s*=\s*("([^"]*)"|'([^']*)')""", re.IGNORECASE)
 # Anything that could run, or load from the network, comes out of a guide:
 # first whole elements with their contents, then any stray opening or closing tag.
-_DANGER_BLOCK = re.compile(r"<(script|style|iframe|object|video|audio)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_DANGER_BLOCK = re.compile(
+    r"<(script|style|iframe|object|video|audio)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL
+)
 _DANGER_TAG = re.compile(
     r"</?(script|style|iframe|object|embed|link|form|video|audio|source|track|picture|base|meta)\b[^>]*>",
     re.IGNORECASE,
@@ -232,6 +250,28 @@ def _plain_title(md_title: str) -> str:
     return t.strip()
 
 
+# Sentences in the release's guides that are wrong, with what the disc prints instead.
+# Each must be found exactly once in its guide, so a correction can never go stale quietly.
+CORRECTIONS: dict[str, list[tuple[str, str]]] = {
+    "docs/support.md": [
+        (
+            "update check against dl.slowbookspro.com, which Settings can turn off.)",
+            "update check against dl.slowbookspro.com.)",
+        ),
+    ],
+}
+
+
+def correct(source: str, text: str) -> str:
+    for wrong, right in CORRECTIONS.get(source, []):
+        if text.count(wrong) != 1:
+            raise ValueError(
+                f"{source}: expected the sentence to correct exactly once: {wrong!r}"
+            )
+        text = text.replace(wrong, right)
+    return text
+
+
 def render_guide(
     g: Guide,
     src: Path,
@@ -240,7 +280,7 @@ def render_guide(
     repo_files: set[str],
     ref: str,
 ) -> None:
-    text = (src / g.source).read_text(encoding="utf-8")
+    text = correct(str(g.source), (src / g.source).read_text(encoding="utf-8"))
     m = _TITLE.search(text)
     g.title = _plain_title(m.group(1)) if m else g.slug.replace("-", " ").capitalize()
     md = markdown.Markdown(
@@ -274,7 +314,10 @@ def render_guide(
             # A picture from the web would be a network request: show a link instead.
             alt = re.search(r"""\balt\s*=\s*["']([^"']*)""", attrs)
             label = alt.group(1) if alt and alt.group(1) else "Picture"
-            return f'<a class="ext" href="{html.escape(drop_img_alt, quote=True)}">{label}</a>' f"{NET_MARK}"
+            return (
+                f'<a class="ext" href="{html.escape(drop_img_alt, quote=True)}">{label}</a>'
+                f"{NET_MARK}"
+            )
         if name == "img" and "loading=" not in new_attrs:
             new_attrs += ' loading="lazy"'
         if name == "a" and external:
@@ -283,7 +326,12 @@ def render_guide(
 
     body = _TAG.sub(fix_tag, body)
     # Put the "(internet)" mark after the text of every external link.
-    body = re.sub(r'(<a class="ext"[^>]*>.*?</a>)(?!<span class="net">)', r"\1" + NET_MARK, body, flags=re.DOTALL)
+    body = re.sub(
+        r'(<a class="ext"[^>]*>.*?</a>)(?!<span class="net">)',
+        r"\1" + NET_MARK,
+        body,
+        flags=re.DOTALL,
+    )
     g.body = body
     g.ids = set(re.findall(r'\bid="([^"]+)"', body))
 

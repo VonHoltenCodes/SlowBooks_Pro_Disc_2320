@@ -30,6 +30,9 @@ Ridge names, volume label `SLOWBOOKS_2320`).
   rather than taken from GitHub's tag tarball because then it comes from the
   tag alone and comes out the same on every build; `Linux/SOURCE.txt` records
   the commit and the tarball's SHA-256.
+- **One sentence is corrected.** The support guide at the tag says Settings can turn
+  off the update check; there is no such setting, so the disc leaves that clause out
+  (`CORRECTIONS` in `guides.py`).
 - **The guides** are the product's `INSTALL.md` and `docs/*.md` at the tag,
   rendered with python-markdown. Links between guides become relative links,
   pictures the guides use are copied beside them, and links to anything else

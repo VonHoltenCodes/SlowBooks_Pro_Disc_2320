@@ -46,7 +46,10 @@ PUBLISHER = "SlowBooks Pro"
 
 # Released files, by the folder they go in, and the sums file that covers them.
 ASSETS = {
-    "Windows": (["SlowBooksPro-Setup-x64.exe", "SlowBooksPro-windows-x64.zip"], "SHA256SUMS.windows"),
+    "Windows": (
+        ["SlowBooksPro-Setup-x64.exe", "SlowBooksPro-windows-x64.zip"],
+        "SHA256SUMS.windows",
+    ),
     "macOS": (["SlowBooksPro-macos-arm64.dmg"], "SHA256SUMS.macos"),
 }
 
@@ -122,11 +125,16 @@ def verify_assets(files: dict[str, Path], sums: dict[str, str]) -> dict[str, str
                 note = f"\n    set aside as {bad.name}; run again to download it fresh"
             except OSError:
                 note = f"\n    delete {path} and run again to download it fresh"
-            problems.append(f"{name}: checksum mismatch\n    published {want}\n    downloaded {got}{note}")
+            problems.append(
+                f"{name}: checksum mismatch\n    published {want}\n    downloaded {got}{note}"
+            )
             continue
         verified[name] = got
     if problems:
-        raise BuildError("REFUSING TO BUILD. The released files do not check out:\n  " + "\n  ".join(problems))
+        raise BuildError(
+            "REFUSING TO BUILD. The released files do not check out:\n  "
+            + "\n  ".join(problems)
+        )
     return verified
 
 
@@ -152,7 +160,10 @@ def download(url: str, dest: Path, always: bool = False) -> Path:
                 have = 0  # the server sent the whole file; start over
             mode = "ab" if have else "wb"
             total = resp.headers.get("Content-Length")
-            say(f"  get     {dest.name}" + (f" ({int(total) + have:,} bytes)" if total else ""))
+            say(
+                f"  get     {dest.name}"
+                + (f" ({int(total) + have:,} bytes)" if total else "")
+            )
             with open(part, mode) as fh:
                 shutil.copyfileobj(resp, fh, 1 << 20)
     except urllib.error.HTTPError as e:
@@ -168,20 +179,26 @@ def download(url: str, dest: Path, always: bool = False) -> Path:
     return dest
 
 
-def fetch_release(tag: str, cache: Path) -> tuple[dict[str, Path], dict[str, dict[str, str]]]:
+def fetch_release(
+    tag: str, cache: Path
+) -> tuple[dict[str, Path], dict[str, dict[str, str]]]:
     files: dict[str, Path] = {}
     sums_by_folder: dict[str, dict[str, str]] = {}
     for folder, (names, sums_name) in ASSETS.items():
         sums_path = cache / sums_name
         try:
-            download(DOWNLOAD_URL.format(tag=tag, name=sums_name), sums_path, always=True)
+            download(
+                DOWNLOAD_URL.format(tag=tag, name=sums_name), sums_path, always=True
+            )
         except BuildError:
             if not sums_path.exists():
                 raise
             say(f"  offline: using the cached {sums_name}")
         sums_by_folder[folder] = parse_sums(sums_path.read_text(encoding="utf-8"))
         for name in names:
-            files[name] = download(DOWNLOAD_URL.format(tag=tag, name=name), cache / name)
+            files[name] = download(
+                DOWNLOAD_URL.format(tag=tag, name=name), cache / name
+            )
     return files, sums_by_folder
 
 
@@ -189,7 +206,9 @@ def fetch_release(tag: str, cache: Path) -> tuple[dict[str, Path], dict[str, dic
 
 
 def git(*args: str, cwd: Path | None = None) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
 
 
 def fetch_source(tag: str, cache: Path) -> tuple[Path, str, int]:
@@ -220,7 +239,9 @@ def fetch_source(tag: str, cache: Path) -> tuple[Path, str, int]:
     if commit != tagged:
         raise BuildError(f"the checkout is at {commit}, but {tag} is {tagged}")
     if git("status", "--porcelain", cwd=src):
-        raise BuildError(f"the source checkout in {src} has local changes; delete it and build again")
+        raise BuildError(
+            f"the source checkout in {src} has local changes; delete it and build again"
+        )
     when = int(git("log", "-1", "--format=%ct", cwd=src))
     return src, commit, when
 
@@ -228,9 +249,14 @@ def fetch_source(tag: str, cache: Path) -> tuple[Path, str, int]:
 def make_tarball(src: Path, prefix: str, dest: Path) -> str:
     """git archive of HEAD, gzipped with no name or time in the header."""
     tar = subprocess.run(
-        ["git", "archive", "--format=tar", f"--prefix={prefix}/", "HEAD"], cwd=src, check=True, capture_output=True
+        ["git", "archive", "--format=tar", f"--prefix={prefix}/", "HEAD"],
+        cwd=src,
+        check=True,
+        capture_output=True,
     ).stdout
-    with open(dest, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz:
+    with open(dest, "wb") as raw, gzip.GzipFile(
+        filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9
+    ) as gz:
         gz.write(tar)
     return sha256_file(dest)
 
@@ -252,7 +278,9 @@ def build_guides(src: Path, out: Path, tag: str, version: str) -> list[G.Guide]:
     for g in guides:
         G.render_guide(g, src, pages, media, repo_files, tag)
     for g in guides:
-        page = frame.substitute(title=html.escape(g.title), version=version, body=g.body, footer=footer)
+        page = frame.substitute(
+            title=html.escape(g.title), version=version, body=g.body, footer=footer
+        )
         (out / g.page).write_text(page, encoding="utf-8")
 
     # The index
@@ -272,7 +300,9 @@ def build_guides(src: Path, out: Path, tag: str, version: str) -> list[G.Guide]:
                 f'<span class="file">{html.escape(g.source)}</span></a></li>'
             )
         parts.append("</ul></section>")
-    index = frame.substitute(title="All guides", version=version, body="\n".join(parts), footer=footer)
+    index = frame.substitute(
+        title="All guides", version=version, body="\n".join(parts), footer=footer
+    )
     (out / "index.html").write_text(index, encoding="utf-8")
 
     # Pictures, the stylesheet, the logo and the fonts with their licenses.
@@ -283,7 +313,9 @@ def build_guides(src: Path, out: Path, tag: str, version: str) -> list[G.Guide]:
     assets = out / "assets"
     (assets / "fonts").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(TEMPLATES / "guide.css", assets / "guide.css")
-    shutil.copyfile(ROOT / "assets" / "lockup-reversed-no-keyline.svg", assets / "lockup.svg")
+    shutil.copyfile(
+        ROOT / "assets" / "lockup-reversed-no-keyline.svg", assets / "lockup.svg"
+    )
     for name in (
         "Monoton-Regular.ttf",
         "OFL-Monoton.txt",
@@ -333,14 +365,21 @@ EXTRA_GUIDES = [
 
 
 def write_start_here(
-    tree: Path, version: str, date_text: str, tarball: str, has_launcher: bool, pages: set[str]
+    tree: Path,
+    version: str,
+    date_text: str,
+    tarball: str,
+    has_launcher: bool,
+    pages: set[str],
 ) -> None:
     extra = "\n".join(
         f'      <li><a href="Guides/{slug}.html">{html.escape(label)}</a></li>'
         for slug, label in EXTRA_GUIDES
         if f"{slug}.html" in pages
     )
-    page = Template((TEMPLATES / "start_here.html").read_text(encoding="utf-8")).substitute(
+    page = Template(
+        (TEMPLATES / "start_here.html").read_text(encoding="utf-8")
+    ).substitute(
         version=html.escape(version),
         date_long=html.escape(date_text),
         windows_body=windows_body(has_launcher),
@@ -408,12 +447,25 @@ def set_times(tree: Path, epoch: int) -> None:
     os.utime(tree, (epoch, epoch))
 
 
-def make_iso(tree: Path, iso: Path, version: str, epoch: int, has_launcher: bool) -> None:
+def make_iso(
+    tree: Path, iso: Path, version: str, epoch: int, has_launcher: bool
+) -> None:
     # Small files the launcher needs go first on the disc, so it starts fast.
     sort_file = iso.with_suffix(".sort")
-    weights = ["autorun.inf", "disc.ico", "SlowBooksPro.exe", "Start Here.html", "README.txt"]
+    weights = [
+        "autorun.inf",
+        "disc.ico",
+        "SlowBooksPro.exe",
+        "Start Here.html",
+        "README.txt",
+    ]
     sort_file.write_text(
-        "".join(f"{tree / n} {100 - i}\n" for i, n in enumerate(weights) if (tree / n).exists()), encoding="utf-8"
+        "".join(
+            f"{tree / n} {100 - i}\n"
+            for i, n in enumerate(weights)
+            if (tree / n).exists()
+        ),
+        encoding="utf-8",
     )
     cmd = [
         "nice", "-n", "10",
@@ -447,7 +499,9 @@ def build(args: argparse.Namespace) -> Path:
     cache = Path(args.cache).resolve() / tag
     tree = out / "tree"
 
-    launcher = Path(args.launcher) if args.launcher else LAUNCHER_BUILD / "SlowBooksPro.exe"
+    launcher = (
+        Path(args.launcher) if args.launcher else LAUNCHER_BUILD / "SlowBooksPro.exe"
+    )
     icon = Path(args.icon) if args.icon else LAUNCHER_BUILD / "disc.ico"
     autorun = Path(args.autorun) if args.autorun else ROOT / "launcher" / "autorun.inf"
     if args.launcher and not launcher.is_file():
@@ -456,14 +510,18 @@ def build(args: argparse.Namespace) -> Path:
         raise BuildError(f"--icon {icon} does not exist")
     has_launcher = (not args.no_launcher) and launcher.is_file()
     if has_launcher and not icon.is_file():
-        raise BuildError(f"the launcher is there but its icon is not: {icon} (pass --icon)")
+        raise BuildError(
+            f"the launcher is there but its icon is not: {icon} (pass --icon)"
+        )
 
     say(f"SlowBooks Pro disc for {tag}")
     say("1. Released files")
     files, sums_by_folder = fetch_release(tag, cache)
     verified: dict[str, str] = {}
     for folder, (names, _) in ASSETS.items():
-        verified.update(verify_assets({n: files[n] for n in names}, sums_by_folder[folder]))
+        verified.update(
+            verify_assets({n: files[n] for n in names}, sums_by_folder[folder])
+        )
     for name, digest in verified.items():
         say(f"  OK      {name}  {digest}")
 
@@ -516,7 +574,9 @@ def build(args: argparse.Namespace) -> Path:
     say("5. Start Here, README, launcher")
     pages = {g.page for g in guide_list}
     write_start_here(tree, version, date_text, tar_name, has_launcher, pages)
-    (tree / "README.txt").write_bytes(readme_text(version, date_text, tar_name, has_launcher).encode("ascii"))
+    (tree / "README.txt").write_bytes(
+        readme_text(version, date_text, tar_name, has_launcher).encode("ascii")
+    )
     if has_launcher:
         shutil.copyfile(launcher, tree / "SlowBooksPro.exe")
         shutil.copyfile(icon, tree / "disc.ico")
@@ -547,26 +607,52 @@ def build(args: argparse.Namespace) -> Path:
     make_iso(tree, iso, version, epoch, has_launcher)
     size = iso.stat().st_size
     digest = sha256_file(iso)
-    (out / (iso.name + ".sha256")).write_text(f"{digest}  {iso.name}\n", encoding="utf-8")
+    (out / (iso.name + ".sha256")).write_text(
+        f"{digest}  {iso.name}\n", encoding="utf-8"
+    )
     say(f"  {iso}")
-    say(f"  size    {size:,} bytes ({size / 1_000_000:.1f} MB, {size / CD_LIMIT:.0%} of a 700 MB CD)")
+    say(
+        f"  size    {size:,} bytes ({size / 1_000_000:.1f} MB, {size / CD_LIMIT:.0%} of a 700 MB CD)"
+    )
     say(f"  sha256  {digest}")
     if size > CD_LIMIT:
-        raise BuildError(f"the image is {size:,} bytes, more than a 700 MB CD holds ({CD_LIMIT:,})")
+        raise BuildError(
+            f"the image is {size:,} bytes, more than a 700 MB CD holds ({CD_LIMIT:,})"
+        )
     if not has_launcher:
         loud("Built WITHOUT the launcher. Not the disc to burn.")
     return iso
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Build the SlowBooks Pro install disc image.")
-    ap.add_argument("--tag", default=DEFAULT_TAG, help=f"release tag (default {DEFAULT_TAG})")
-    ap.add_argument("--launcher", help="the Windows launcher (default launcher/build/SlowBooksPro.exe when present)")
+    ap = argparse.ArgumentParser(
+        description="Build the SlowBooks Pro install disc image."
+    )
+    ap.add_argument(
+        "--tag", default=DEFAULT_TAG, help=f"release tag (default {DEFAULT_TAG})"
+    )
+    ap.add_argument(
+        "--launcher",
+        help="the Windows launcher (default launcher/build/SlowBooksPro.exe when present)",
+    )
     ap.add_argument("--icon", help="the disc icon (default launcher/build/disc.ico)")
-    ap.add_argument("--autorun", help="autorun.inf to use (default launcher/autorun.inf, else one is written)")
-    ap.add_argument("--no-launcher", action="store_true", help="leave the launcher off even if it is built")
-    ap.add_argument("--out", default=str(HERE / "build"), help="output folder (default disc/build)")
-    ap.add_argument("--cache", default=str(HERE / "cache"), help="download folder (default disc/cache)")
+    ap.add_argument(
+        "--autorun",
+        help="autorun.inf to use (default launcher/autorun.inf, else one is written)",
+    )
+    ap.add_argument(
+        "--no-launcher",
+        action="store_true",
+        help="leave the launcher off even if it is built",
+    )
+    ap.add_argument(
+        "--out", default=str(HERE / "build"), help="output folder (default disc/build)"
+    )
+    ap.add_argument(
+        "--cache",
+        default=str(HERE / "cache"),
+        help="download folder (default disc/cache)",
+    )
     ap.add_argument("--release-date", help="date shown on the disc, YYYY-MM-DD")
     args = ap.parse_args(argv)
     try:
@@ -575,7 +661,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nERROR: {e}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as e:
-        print(f"\nERROR: {' '.join(map(str, e.cmd))} failed ({e.returncode})", file=sys.stderr)
+        print(
+            f"\nERROR: {' '.join(map(str, e.cmd))} failed ({e.returncode})",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

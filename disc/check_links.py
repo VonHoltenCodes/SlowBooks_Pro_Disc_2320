@@ -37,7 +37,13 @@ def check(iso: str) -> list[str]:
     problems: list[str] = []
     rr = listing(iso, "-R")
     joliet = listing(iso, "-J")
-    for name in ("Start Here.html", "README.txt", "SHA256SUMS.txt", "LICENSE.txt", "Guides/index.html"):
+    for name in (
+        "Start Here.html",
+        "README.txt",
+        "SHA256SUMS.txt",
+        "LICENSE.txt",
+        "Guides/index.html",
+    ):
         if name not in rr:
             problems.append(f"missing from the Rock Ridge names: {name}")
         if name not in joliet:
@@ -67,21 +73,35 @@ def check(iso: str) -> list[str]:
             if parts.scheme == "data":
                 continue  # inline data, not a network load
             if parts.scheme or url.startswith("//"):
-                if attr == "src" or path.endswith((".css", ".svg")) or 'rel="stylesheet"' in url:
+                if (
+                    attr == "src"
+                    or path.endswith((".css", ".svg"))
+                    or 'rel="stylesheet"' in url
+                ):
                     problems.append(f"{path}: loads from the network: {url}")
                 elif parts.scheme not in ("https", "http", "mailto"):
                     problems.append(f"{path}: odd link: {url}")
                 continue
-            target = path if not parts.path else posixpath.normpath(posixpath.join(base, unquote(parts.path)))
+            target = (
+                path
+                if not parts.path
+                else posixpath.normpath(posixpath.join(base, unquote(parts.path)))
+            )
             if target.startswith(".."):
                 problems.append(f"{path}: link leaves the disc: {url}")
                 continue
             if target not in files and target.rstrip("/") not in dirs:
                 problems.append(f"{path}: broken link: {url}")
                 continue
-            if parts.fragment and target in ids and unquote(parts.fragment) not in ids[target]:
+            if (
+                parts.fragment
+                and target in ids
+                and unquote(parts.fragment) not in ids[target]
+            ):
                 problems.append(f"{path}: no #{parts.fragment} in {target}")
-        if re.search(r"<link[^>]+href=\"https?:", text) or re.search(r"<script[^>]+src=", text):
+        if re.search(r"<link[^>]+href=\"https?:", text) or re.search(
+            r"<script[^>]+src=", text
+        ):
             problems.append(f"{path}: loads a stylesheet or script from elsewhere")
     return problems
 

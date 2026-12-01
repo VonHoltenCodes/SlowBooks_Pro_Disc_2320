@@ -31,10 +31,14 @@ def _long_date(epoch: int) -> bytes:
 def _short_date(epoch: int) -> bytes:
     """7-byte directory record date, UTC."""
     t = time.gmtime(epoch)
-    return bytes([t.tm_year - 1900, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, 0])
+    return bytes(
+        [t.tm_year - 1900, t.tm_mon, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, 0]
+    )
 
 
-def _patch_susp(buf: bytearray, start: int, end: int, epoch: int, pending: list) -> None:
+def _patch_susp(
+    buf: bytearray, start: int, end: int, epoch: int, pending: list
+) -> None:
     """Patch TF entries in a System Use area; queue CE continuation areas."""
     pos = start
     while pos + 4 <= end:
