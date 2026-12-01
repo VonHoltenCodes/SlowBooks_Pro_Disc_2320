@@ -46,15 +46,19 @@ Ridge names, volume label `SLOWBOOKS_2320`).
 Needs Python 3 with `markdown`, plus `git` and `genisoimage`.
 
 ```sh
+pip install -r disc/requirements.txt
+make -C launcher                          # the launcher, see launcher/README.md
 python3 disc/build_disc.py --tag v2.32.0
 ```
+
+The image and its `.sha256` land in `disc/build/`.
 
 Options:
 
 | Option | What it does |
 |---|---|
 | `--tag` | The release to put on the disc. Default `v2.32.0`. |
-| `--launcher`, `--icon`, `--autorun` | The Windows launcher, its icon and `autorun.inf`. Default: `launcher/SlowBooksPro.exe`, `launcher/disc.ico` and `launcher/autorun.inf` when they are there. Without an `autorun.inf` one is written. |
+| `--launcher`, `--icon`, `--autorun` | The Windows launcher, its icon and `autorun.inf`. Default: `launcher/build/SlowBooksPro.exe` and `launcher/build/disc.ico` (what `make -C launcher` writes) and `launcher/autorun.inf`, when they are there. Without an `autorun.inf` one is written. On the disc, `autorun.inf` always has CRLF line endings. |
 | `--no-launcher` | Leave the launcher off even when it is built. |
 | `--out` | Where the image goes. Default `disc/build/`. |
 | `--cache` | Where downloads are kept. Default `disc/cache/`. A second build reuses them and works with no internet. |

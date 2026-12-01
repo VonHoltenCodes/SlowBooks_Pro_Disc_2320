@@ -77,7 +77,7 @@ def ico_bmp_entry(img):
 
 
 def write_ico(images, path):
-    entries, blobs = [], []
+    entries = []
     for img in images:
         w, h = img.size
         if w >= 256:

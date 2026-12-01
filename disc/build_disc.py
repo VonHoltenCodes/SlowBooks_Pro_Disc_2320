@@ -30,10 +30,11 @@ from string import Template
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+LAUNCHER_BUILD = ROOT / "launcher" / "build"  # what `make -C launcher` writes
 sys.path.insert(0, str(HERE))
 
-import guides as G
-import isodates
+import guides as G  # noqa: E402  (after the sys.path line above)
+import isodates  # noqa: E402
 
 REPO = "VonHoltenCodes/SlowBooks-Pro-2026"
 CLONE_URL = f"https://github.com/{REPO}.git"
@@ -436,8 +437,8 @@ def build(args: argparse.Namespace) -> Path:
     cache = Path(args.cache).resolve() / tag
     tree = out / "tree"
 
-    launcher = Path(args.launcher) if args.launcher else ROOT / "launcher" / "SlowBooksPro.exe"
-    icon = Path(args.icon) if args.icon else ROOT / "launcher" / "disc.ico"
+    launcher = Path(args.launcher) if args.launcher else LAUNCHER_BUILD / "SlowBooksPro.exe"
+    icon = Path(args.icon) if args.icon else LAUNCHER_BUILD / "disc.ico"
     autorun = Path(args.autorun) if args.autorun else ROOT / "launcher" / "autorun.inf"
     if args.launcher and not launcher.is_file():
         raise BuildError(f"--launcher {launcher} does not exist")
@@ -510,9 +511,12 @@ def build(args: argparse.Namespace) -> Path:
         shutil.copyfile(launcher, tree / "SlowBooksPro.exe")
         shutil.copyfile(icon, tree / "disc.ico")
         if autorun.is_file():
-            shutil.copyfile(autorun, tree / "autorun.inf")
+            text = autorun.read_bytes().decode("ascii")
         else:
-            (tree / "autorun.inf").write_bytes(default_autorun(version).encode("ascii"))
+            text = default_autorun(version)
+        # Windows reads autorun.inf with CRLF line endings, whatever the checkout did.
+        text = "\r\n".join(text.replace("\r\n", "\n").split("\n"))
+        (tree / "autorun.inf").write_bytes(text.encode("ascii"))
         say(f"  launcher {launcher}")
     else:
         loud(
@@ -547,8 +551,8 @@ def build(args: argparse.Namespace) -> Path:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build the SlowBooks Pro install disc image.")
     ap.add_argument("--tag", default=DEFAULT_TAG, help=f"release tag (default {DEFAULT_TAG})")
-    ap.add_argument("--launcher", help="the Windows launcher (default launcher/SlowBooksPro.exe when present)")
-    ap.add_argument("--icon", help="the disc icon (default launcher/disc.ico)")
+    ap.add_argument("--launcher", help="the Windows launcher (default launcher/build/SlowBooksPro.exe when present)")
+    ap.add_argument("--icon", help="the disc icon (default launcher/build/disc.ico)")
     ap.add_argument("--autorun", help="autorun.inf to use (default launcher/autorun.inf, else one is written)")
     ap.add_argument("--no-launcher", action="store_true", help="leave the launcher off even if it is built")
     ap.add_argument("--out", default=str(HERE / "build"), help="output folder (default disc/build)")

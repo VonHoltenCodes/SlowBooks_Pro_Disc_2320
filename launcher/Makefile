@@ -4,6 +4,7 @@
 #   make test     also build/SlowBooksPro-test.exe (reports targets instead of opening them)
 #                 and build/fake-setup.exe, for test/wine_smoke.sh
 #   make clean
+#   make EXTRA_CFLAGS=-Werror test    what the Check workflow runs
 #
 # Needs: i686-w64-mingw32-gcc and -windres, python3 with Playwright (Chromium) and Pillow.
 
@@ -14,7 +15,7 @@ PYTHON   ?= python3
 B        := build
 
 CFLAGS   := -std=gnu11 -Os -Wall -Wextra -municode -DUNICODE -D_UNICODE \
-            -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -fno-ident
+            -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 -fno-ident $(EXTRA_CFLAGS)
 LDFLAGS  := -static -static-libgcc -mwindows -municode -s \
             -Wl,--nxcompat -Wl,--dynamicbase -Wl,--tsaware
 LIBS     := -lole32 -lshell32 -lgdi32 -luser32
@@ -39,7 +40,7 @@ $(B)/SlowBooksPro-test.exe: src/launcher.c src/resource.h $(B)/launcher.res.o
 
 $(B)/fake-setup.exe: test/fake_setup.c
 	@mkdir -p $(B)
-	$(CC) -std=gnu11 -Os -Wall -Wextra -municode -o $@ $< -static -mwindows -municode -s
+	$(CC) -std=gnu11 -Os -Wall -Wextra $(EXTRA_CFLAGS) -municode -o $@ $< -static -mwindows -municode -s
 
 test: $(B)/SlowBooksPro.exe $(B)/SlowBooksPro-test.exe $(B)/fake-setup.exe
 
