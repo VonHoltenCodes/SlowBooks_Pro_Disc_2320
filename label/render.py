@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders both labels (black and white grounds) to 2835 px PNGs (120 mm at 600 dpi), PDFs,
+"""Renders the label (and the white variant, if built) to a 2835 px PNG (120 mm at 600 dpi), a PDF,
 previews and proof-guides pictures (safe-band circles)."""
 from pathlib import Path
 
@@ -43,4 +43,5 @@ def render(stem):
 
 
 for stem in ("label", "label-white"):
-    render(stem)
+    if (HERE / f"{stem}.html").exists():
+        render(stem)

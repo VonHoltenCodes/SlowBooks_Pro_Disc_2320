@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the neon-sign label for the SlowBooks Pro 2.32.0 install disc, in two grounds:
-label.html (black, the midnight one) and label-white.html (white).
+"""Builds the neon-sign label for the SlowBooks Pro 2.32.0 install disc: label.html, on black.
+A white-ground variant (label-white.html) can be built with: python3 make_label.py day
 
 Design units are millimetres: viewBox 0 0 120 120, disc centre (60, 60).
 Printable band r 20.5..59; words + logo kept inside r 22.5..56.5.
@@ -176,7 +176,7 @@ def build(theme="night"):
     art.append(f'<svg x="{x:.3f}" y="{y:.3f}" width="{W}" height="{H:.3f}" viewBox="{vb}" overflow="visible">{body}</svg>')
 
     # ---------- below the hole: script, version, install disc ----------
-    art.append(f'<text class="script" x="60" y="{C + 31.2}" font-size="8.2" fill="{T['script']}" text-anchor="middle" '
+    art.append(f'<text class="script" x="60" y="{C + 33.3}" font-size="8.2" fill="{T['script']}" text-anchor="middle" '
                f'filter="url(#gGold)">The Midnight Special</text>')
     vcap = 3.9
     art.append(f'<text class="monoton" x="60" y="{C + 40.9}" font-size="{vcap / CAP_MONOTON:.3f}" fill="{T['version']}" '
@@ -228,5 +228,7 @@ def build(theme="night"):
 
 
 if __name__ == "__main__":
-    for name in THEMES:
+    # The disc is the black one. "day" stays here as an option: python3 make_label.py day
+    import sys
+    for name in (sys.argv[1:] or ["night"]):
         build(name)
