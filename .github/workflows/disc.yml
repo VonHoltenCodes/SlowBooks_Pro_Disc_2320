@@ -1,0 +1,350 @@
+name: Disc
+
+# Builds the install disc image for one SlowBooks Pro release tag.
+#
+#   1. launcher  (ubuntu)   cross-compiles the Windows launcher with launcher/'s own build
+#   2. sign      (windows)  signs the launcher with Trusted Signing (OIDC, no stored keys)
+#                           and checks the signature
+#   3. disc      (ubuntu)   runs disc/build_disc.py with the signed launcher; the installers
+#                           on the disc are the release's own files, checked against the
+#                           release's SHA256SUMS files and copied byte for byte
+#   4. publish   (ubuntu)   only for a pressing: a GitHub release with the image, its
+#                           checksum and the label
+#
+# Run it by hand (Actions > Disc > Run workflow), or push a tag named pressing-<name>.
+# A pressing tag always publishes; a manual run publishes only when asked to.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Product release tag to put on the disc"
+        type: string
+        required: true
+        default: v2.32.0
+      publish:
+        description: "Publish a release for this pressing"
+        type: boolean
+        default: false
+      pressing:
+        description: "Pressing name for the release (pressing-<name>); needed only to publish"
+        type: string
+        required: false
+        default: ""
+  push:
+    tags: ["pressing-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disc-${{ github.ref }}
+  # never cancel a run halfway through signing or publishing
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  launcher:
+    name: Build the launcher
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.params.outputs.tag }}
+      pressing: ${{ steps.params.outputs.pressing }}
+      publish: ${{ steps.params.outputs.publish }}
+      prerelease: ${{ steps.params.outputs.prerelease }}
+      exe_sha256: ${{ steps.build.outputs.exe_sha256 }}
+    steps:
+      # Inputs reach the shell only through env, and are checked before anything uses them.
+      - name: Check the parameters
+        id: params
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_PUBLISH: ${{ inputs.publish }}
+          IN_PRESSING: ${{ inputs.pressing }}
+        run: |
+          set -euo pipefail
+          tag_re='^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'
+          pressing_re='^pressing-[A-Za-z0-9._-]+$'
+          if [ "$EVENT" = "push" ]; then
+            tag="v2.32.0"
+            pressing="$REF_NAME"
+            publish="true"
+          else
+            tag="${IN_TAG:-v2.32.0}"
+            pressing="$IN_PRESSING"
+            publish="$IN_PUBLISH"
+          fi
+          if ! [[ "$tag" =~ $tag_re ]]; then
+            echo "::error::The product tag is not in the form vX.Y.Z or vX.Y.Z-suffix."
+            exit 1
+          fi
+          if [ "$publish" = "true" ]; then
+            if ! [[ "$pressing" =~ $pressing_re ]]; then
+              echo "::error::To publish, give a pressing name in the form pressing-<name> (letters, digits, dot, dash, underscore)."
+              exit 1
+            fi
+          else
+            publish="false"
+            pressing=""
+          fi
+          prerelease="false"
+          if [[ "$tag" == *-* ]]; then prerelease="true"; fi
+          {
+            echo "tag=$tag"
+            echo "pressing=$pressing"
+            echo "publish=$publish"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Product tag: $tag  Publish: $publish  Pressing: ${pressing:-none}"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install the cross compiler
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mingw-w64 make
+
+      - name: Build the launcher
+        id: build
+        run: |
+          set -euo pipefail
+          make -C launcher
+          test -s launcher/SlowBooksPro.exe
+          test -s launcher/disc.ico
+          sum=$(sha256sum launcher/SlowBooksPro.exe | cut -d' ' -f1)
+          echo "exe_sha256=$sum" >> "$GITHUB_OUTPUT"
+          echo "SlowBooksPro.exe (unsigned): $sum"
+
+      - name: Upload the unsigned launcher
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: launcher-unsigned
+          path: |
+            launcher/SlowBooksPro.exe
+            launcher/disc.ico
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    name: Sign the launcher
+    needs: launcher
+    runs-on: windows-latest
+    timeout-minutes: 20
+    # The 'release' environment puts this job's OIDC token subject at
+    # repo:<owner>/<repo>:environment:release, which the signing app's federated
+    # credential trusts. See docs/signing-setup.md.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      exe_sha256: ${{ steps.verify.outputs.exe_sha256 }}
+    steps:
+      - name: Download the unsigned launcher
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: launcher-unsigned
+          path: to-sign
+
+      - name: Check it is the file the build made
+        shell: pwsh
+        env:
+          EXPECTED: ${{ needs.launcher.outputs.exe_sha256 }}
+        run: |
+          # Only the exe is signed; the icon stays behind in the build artifact.
+          Remove-Item -Force to-sign\disc.ico -ErrorAction SilentlyContinue
+          $files = @(Get-ChildItem -File to-sign)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'SlowBooksPro.exe') {
+            Write-Error "Expected exactly SlowBooksPro.exe to sign"; exit 1
+          }
+          $got = (Get-FileHash to-sign\SlowBooksPro.exe -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $env:EXPECTED) { Write-Error "The launcher changed between jobs"; exit 1 }
+
+      - name: Azure login (OIDC for Trusted Signing)
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign SlowBooksPro.exe (Trusted Signing)
+        uses: azure/trusted-signing-action@0d74250c661747df006298d0fb49944c10f16e03 # v0.5.1
+        with:
+          endpoint: https://cus.codesigning.azure.net/
+          trusted-signing-account-name: easyamp-signing
+          certificate-profile-name: easyamp-public-trust
+          files-folder: ${{ github.workspace }}/to-sign
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com/
+          timestamp-digest: SHA256
+
+      - name: Verify the signature
+        id: verify
+        shell: pwsh
+        env:
+          UNSIGNED: ${{ needs.launcher.outputs.exe_sha256 }}
+        run: |
+          $exe = "to-sign\SlowBooksPro.exe"
+          $sig = Get-AuthenticodeSignature -FilePath $exe
+          Write-Host "Status: $($sig.Status)"
+          Write-Host "Signer: $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { Write-Error "The signature is not valid: $($sig.StatusMessage)"; exit 1 }
+          if (-not $sig.TimeStamperCertificate) { Write-Error "The signature has no timestamp"; exit 1 }
+          Write-Host "Timestamped by: $($sig.TimeStamperCertificate.Subject)"
+          $sum = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($sum -eq $env:UNSIGNED) { Write-Error "The file did not change when signed"; exit 1 }
+          "exe_sha256=$sum" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "SlowBooksPro.exe (signed): $sum"
+
+      - name: Upload the signed launcher
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: launcher-signed
+          path: to-sign/SlowBooksPro.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  disc:
+    name: Build the disc image
+    needs: [launcher, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      iso_name: ${{ steps.build.outputs.iso_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends genisoimage
+          python -m pip install --upgrade pip
+          if [ -f disc/requirements.txt ]; then
+            python -m pip install -r disc/requirements.txt
+          else
+            python -m pip install markdown Pillow
+          fi
+
+      - name: Download the signed launcher
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: launcher-signed
+          path: work/signed
+
+      - name: Download the icon
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: launcher-unsigned
+          path: work/unsigned
+
+      - name: Check the signed launcher arrived whole
+        env:
+          EXPECTED: ${{ needs.sign.outputs.exe_sha256 }}
+        run: |
+          set -euo pipefail
+          echo "$EXPECTED  work/signed/SlowBooksPro.exe" | sha256sum -c -
+
+      - name: Build the disc
+        id: build
+        env:
+          TAG: ${{ needs.launcher.outputs.tag }}
+          # read-only access to public release data of the product repo
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          iso_name="SlowBooksPro-${TAG#v}-disc.iso"
+          python disc/build_disc.py \
+            --tag "$TAG" \
+            --launcher work/signed/SlowBooksPro.exe \
+            --icon work/unsigned/disc.ico \
+            --out "out/$iso_name"
+          test -s "out/$iso_name"
+          (cd out && sha256sum "$iso_name" > "$iso_name.sha256" && cat "$iso_name.sha256")
+          echo "iso_name=$iso_name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the disc image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: disc-image
+          path: |
+            out/${{ steps.build.outputs.iso_name }}
+            out/${{ steps.build.outputs.iso_name }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  publish:
+    name: Publish the pressing
+    needs: [launcher, disc]
+    if: needs.launcher.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download the disc image
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: disc-image
+          path: out
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.launcher.outputs.tag }}
+          PRESSING: ${{ needs.launcher.outputs.pressing }}
+          PRERELEASE: ${{ needs.launcher.outputs.prerelease }}
+          ISO: ${{ needs.disc.outputs.iso_name }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum -c "$ISO.sha256")
+          test -s label/label-120mm.pdf
+          if gh release view "$PRESSING" --repo "$REPO" >/dev/null 2>&1; then
+            echo "::error::A release named $PRESSING already exists."
+            exit 1
+          fi
+          version="${TAG#v}"
+          cat > notes.md <<EOF
+          The SlowBooks Pro ${version} install disc, as a disc image.
+
+          The installers on it are the files of the product's ${TAG} release, copied as they are.
+          It reads on Windows, macOS and Linux, and needs no internet.
+
+          - \`${ISO}\`: the disc image, ready to burn to a CD
+          - \`${ISO}.sha256\`: its checksum
+          - \`label-120mm.pdf\`: the label, for a printable disc (120 x 120 mm, no scaling)
+          EOF
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$PRESSING" \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "SlowBooks Pro ${version} install disc (${PRESSING})" \
+            --notes-file notes.md \
+            "${flags[@]}" \
+            "out/$ISO" "out/$ISO.sha256" label/label-120mm.pdf

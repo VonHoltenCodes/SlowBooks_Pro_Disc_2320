@@ -2,3 +2,23 @@ label/label.html
 label/label-white.html
 label/proof-guides*.png
 __pycache__/
+
+# Build output and downloads: never committed
+/out/
+/build/
+/dist/
+/work/
+/downloads/
+/disc/out/
+/disc/build/
+/disc/downloads/
+/disc/cache/
+/launcher/*.exe
+/launcher/*.o
+/launcher/*.res
+*.iso
+*.iso.sha256
+*.dmg
+*.zip
+.ruff_cache/
+.pytest_cache/
