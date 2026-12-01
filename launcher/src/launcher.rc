@@ -1,0 +1,38 @@
+#include <winresrc.h>
+#include "resource.h"
+
+/* disc.ico, art-1x.png and art-2x.png come from art/render.py (in build/). */
+IDI_DISC   ICON   "disc.ico"
+IDR_ART1X  RCDATA "art-1x.png"
+IDR_ART2X  RCDATA "art-2x.png"
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "launcher.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     2,32,0,0
+PRODUCTVERSION  2,32,0,0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName",      "SlowBooks Pro"
+      VALUE "FileDescription",  "SlowBooks Pro Install Disc"
+      VALUE "FileVersion",      "2.32.0.0"
+      VALUE "InternalName",     "SlowBooksPro"
+      VALUE "LegalCopyright",   "SlowBooks Pro"
+      VALUE "OriginalFilename", "SlowBooksPro.exe"
+      VALUE "ProductName",      "SlowBooks Pro Install Disc"
+      VALUE "ProductVersion",   "2.32.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

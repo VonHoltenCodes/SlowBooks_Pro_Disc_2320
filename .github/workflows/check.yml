@@ -1,0 +1,111 @@
+name: Check
+
+# Quick checks for every change: the Python lints and compiles, the disc builder's
+# tests pass, the launcher builds with every warning treated as an error, and the
+# workflows are well formed. Nothing here signs, downloads a release or publishes.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the tools
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install ruff==0.16.1 pytest==9.0.2
+          python -m pip install -r disc/requirements.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Compile
+        run: python -m compileall -q .
+
+      - name: Disc builder tests
+        run: python -m pytest -q disc/test_build_disc.py
+
+  launcher:
+    name: Launcher
+    runs-on: ubuntu-24.04  # the art step needs a browser, and Playwright names the Ubuntu releases it supports
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the cross compiler and the art tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mingw-w64 make
+          python -m pip install --upgrade pip
+          python -m pip install -r launcher/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      # The release launcher, the test build and the stand-in installer, every warning an error.
+      - name: Build with warnings as errors
+        run: |
+          set -euo pipefail
+          make -C launcher PYTHON=python EXTRA_CFLAGS=-Werror test
+          test -s launcher/build/SlowBooksPro.exe
+          test -s launcher/build/disc.ico
+
+      - name: autorun.inf has CRLF line endings
+        run: |
+          set -euo pipefail
+          if grep -qv $'\r$' launcher/autorun.inf; then
+            echo "::error::launcher/autorun.inf must use CRLF line endings."
+            exit 1
+          fi
+
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$tarball"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color

@@ -1,0 +1,5 @@
+[autorun]
+open=SlowBooksPro.exe
+icon=disc.ico
+label=SlowBooks Pro 2.32.0
+action=Install or explore SlowBooks Pro

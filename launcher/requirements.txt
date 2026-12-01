@@ -1,0 +1,4 @@
+# Python packages for launcher/art/render.py (the window art and disc.ico).
+# After installing, run: python -m playwright install --with-deps chromium
+playwright==1.60.0
+Pillow==13.0.0

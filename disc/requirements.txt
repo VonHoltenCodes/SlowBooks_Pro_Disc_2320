@@ -1,0 +1,2 @@
+# Python packages for disc/build_disc.py and its tests.
+markdown==3.10.2

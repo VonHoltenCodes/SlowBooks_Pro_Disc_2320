@@ -20,6 +20,8 @@ any sensible diner does at that hour: put it on a plate.
 This is that plate. A real install disc, the kind that came in a box in 1996, with a
 label you can print, a launcher that asks what system you have, and every installer
 sitting right there on the disc. Nothing on it phones a server to finish the job.
+(One footnote: a Windows PC that lacks Microsoft's WebView2 runtime gets it from
+Microsoft during the install. Most already have it.)
 
 ```
  ┌────────────────────────────────────────────┐
@@ -44,8 +46,9 @@ sitting right there on the disc. Nothing on it phones a server to finish the job
 | | |
 |---|---|
 | ✅ | **The label.** Print-ready, in [`label/`](label/). |
-| ⏳ | **The disc image.** Cut from the 2.32.0 release files, byte for byte. |
-| ⏳ | **The launcher.** Pick your system, it runs the installer off the disc. |
+| ✅ | **The launcher.** Pick what you want, it runs the installer straight off the disc. Built by this repo, in [`launcher/`](launcher/). |
+| ✅ | **The disc builder.** Takes the release files byte for byte, checks them against the release's own checksums, and cuts the image. In [`disc/`](disc/). |
+| ⏳ | **The disc image.** Cut by this repo's workflow when 2.32.0 is released, with a signed launcher. |
 | ⏳ | **The first pressing.** A small numbered run, printed and burned by hand. |
 
 When the last box is checked, this repository gets its final commit and is archived.
@@ -97,6 +100,39 @@ A fine permanent marker does it.
 cd label
 python3 make_label.py && python3 render.py
 ```
+
+## Burn your own
+
+The disc image goes up on this repo's
+[releases page](https://github.com/VonHoltenCodes/SlowBooks_Pro_Disc_2320/releases)
+when it is cut. Once 2.32.0 is released you can also build it yourself:
+[`disc/README.md`](disc/README.md) has the steps, from fetching and checking the
+release files to writing the image, burning it to a CD and checking a burned disc.
+
+On the disc:
+
+```
+autorun.inf          Windows offers to run the launcher
+SlowBooksPro.exe     the launcher
+Start Here.html      open it in any web browser
+Windows/             the installer and the portable zip
+macOS/               the disk image, for Apple silicon
+Linux/               the source and the install guide
+Guides/              every guide, readable offline
+LICENSE.txt  README.txt  SHA256SUMS.txt
+```
+
+## What's in the repo
+
+| Folder | What it is |
+|---|---|
+| [`label/`](label/) | The disc label and the scripts that draw it |
+| [`launcher/`](launcher/) | The Windows launcher: a small menu board in C, its art and `autorun.inf` |
+| [`disc/`](disc/) | The disc builder: release files, offline guides, Start Here, the image |
+| [`.github/workflows/`](.github/workflows/) | Checks for every change, and the workflow that signs the launcher and cuts the image |
+| [`docs/`](docs/) | How the launcher's code signing is set up |
+| [`assets/`](assets/) | The logo, the banner and the photo |
+| [`tools/`](tools/) | The fonts, with their licenses, and the banner script |
 
 ## What it installs
 
