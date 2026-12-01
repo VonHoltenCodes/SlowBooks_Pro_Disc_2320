@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banner</title>
+<style>
+@font-face { font-family: "Monoton"; src: url("fonts/Monoton-Regular.ttf"); }
+@font-face { font-family: "Yellowtail"; src: url("fonts/Yellowtail-Regular.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono.ttf"); font-weight: 100 800; }
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 1280px; height: 520px; background: #000; overflow: hidden; }
+body {
+  position: relative;
+  font-family: "JetBrains Mono", monospace;
+  color: #f6f1e4;
+  background: radial-gradient(ellipse 70% 90% at 38% 45%, #001a36 0%, #000 72%);
+}
+.open {
+  position: absolute; left: 64px; top: 46px;
+  font-family: "Monoton"; font-size: 30px; line-height: 1; color: #fff3d6; word-spacing: 14px;
+  padding: 12px 24px 8px; border: 3px solid #6cc46a; border-radius: 14px;
+  box-shadow: 0 0 12px #6cc46a, 0 0 32px #257321, inset 0 0 10px rgba(108,196,106,.45);
+  text-shadow: 0 0 6px #e6b85c, 0 0 18px #cc9933, 0 0 40px #cc9933;
+}
+.script {
+  position: absolute; left: 60px; top: 122px;
+  font-family: "Yellowtail"; font-size: 104px; line-height: 1.1; color: #e3f0fb; white-space: nowrap;
+  text-shadow: 0 0 5px #5b9bd5, 0 0 18px #5b9bd5, 0 0 44px #336699, 0 0 80px #004488;
+}
+.logo { position: absolute; left: 64px; top: 262px; width: 400px; filter: drop-shadow(0 0 14px rgba(108,196,106,.55)); }
+.tag {
+  position: absolute; left: 496px; top: 286px; width: 330px;
+  font-size: 21px; font-weight: 700; line-height: 1.45; color: #f6f1e4;
+}
+.tag span { color: #e6b85c; }
+.check {
+  position: absolute; left: 880px; top: 52px; width: 330px;
+  background: #f6f1e4; color: #0b1530; padding: 24px 26px 22px;
+  border-top: 7px solid #257321; transform: rotate(3deg);
+  box-shadow: 0 0 46px #003366, 0 18px 36px #000;
+  font-size: 15.5px; line-height: 1.5;
+}
+.check .head { font-size: 21px; font-weight: 800; letter-spacing: 4px; color: #257321; }
+.check .meta { color: #3a3f58; font-size: 14px; }
+.check hr { border: 0; border-top: 2px dashed #7f9db9; margin: 10px 0; }
+.check .row { display: flex; justify-content: space-between; gap: 10px; }
+.check .row b { color: #21651d; }
+.check .total { font-size: 22px; font-weight: 800; }
+.check .thanks { color: #3a3f58; font-size: 14px; margin-top: 4px; }
+.floor {
+  position: absolute; left: 0; bottom: 0; width: 1280px; height: 28px;
+  background:
+    conic-gradient(#003366 25%, #f6f1e4 0 50%, #003366 0 75%, #f6f1e4 0) 0 0 / 28px 28px;
+}
+.foot {
+  position: absolute; left: 64px; bottom: 50px;
+  font-size: 15px; letter-spacing: 3px; color: #e6b85c;
+}
+.cup { position: absolute; left: 742px; top: 34px; width: 104px; height: 104px; }
+</style>
+</head>
+<body>
+<p class="open">OPEN LATE</p>
+<p class="script">The Midnight Special</p>
+<img class="logo" src="../assets/lockup-reversed.svg" alt="">
+<p class="tag">Version 2.32.0<br>on a disc you can hold.<br><span>First pressing.</span></p>
+<svg class="cup" viewBox="0 0 170 170">
+<defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+<path d="M34 86 H112 V124 Q112 150 86 150 H60 Q34 150 34 124 Z" stroke="#6cc46a" stroke-width="5"/>
+<path d="M112 96 H124 Q140 96 140 111 Q140 126 124 126 H112" stroke="#6cc46a" stroke-width="5"/>
+<path d="M22 160 H126" stroke="#6cc46a" stroke-width="5"/>
+<path d="M56 68 Q46 56 56 44 Q66 32 56 20" stroke="#e6b85c" stroke-width="4"/>
+<path d="M78 68 Q68 56 78 44 Q88 32 78 20" stroke="#e6b85c" stroke-width="4"/>
+<path d="M100 68 Q90 56 100 44 Q110 32 100 20" stroke="#e6b85c" stroke-width="4"/>
+</g>
+</svg>
+<div class="check">
+<p class="head">GUEST CHECK</p>
+<p class="meta">Table 2.32 · 12/01/26 · 12:00 AM</p>
+<hr>
+<p class="row"><span>Windows installer</span><b>ON DISC</b></p>
+<p class="row"><span>macOS disk image</span><b>ON DISC</b></p>
+<p class="row"><span>Linux source</span><b>ON DISC</b></p>
+<p class="row"><span>The guides, offline</span><b>ON DISC</b></p>
+<hr>
+<p class="row total"><span>TOTAL</span><span>$0.00</span></p>
+<p class="thanks">Thank you. Come again.</p>
+</div>
+<p class="foot">SLOWBOOKS PRO · INSTALL DISC · DECEMBER 1, 2026</p>
+<div class="floor"></div>
+</body>
+</html>
