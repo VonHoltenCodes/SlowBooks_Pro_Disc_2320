@@ -54,17 +54,19 @@ The disc is 2.32.0 forever. That is the point of a disc.
 ## The plate
 
 <p align="center">
-  <img src="label/preview-900.png" alt="The disc label: black, with Open Late in red neon across the top, the SlowBooks Pro turtle logo, The Midnight Special in gold neon script, Version 2.32.0, Install Disc, slowbookspro.com, a neon coffee cup, and a small stub reading No. with a blank line for a hand-written number." width="460">
+  <img src="label/preview-900.png" alt="The disc label: black, with Open Late in red neon across the top, the SlowBooks Pro turtle logo, The Midnight Special in gold neon script, Version 2.32.0, Install Disc, slowbookspro.com, a neon coffee cup, and a small stub reading No. with a blank line for a hand-written number." width="400">
+  <img src="label/preview-white-900.png" alt="The same label on a white disc: Open Late in red, the turtle logo with navy lettering, The Midnight Special in gold script, Version 2.32.0 in navy, and a navy checkerboard rim." width="400">
 </p>
 
 The label prints straight onto an inkjet-printable disc. No sticker.
 
 | File | What it is |
 |---|---|
-| [`label/label-120mm.pdf`](label/label-120mm.pdf) | The print file: a 120 × 120 mm page at 600 dpi |
-| [`label/label-120mm.png`](label/label-120mm.png) | The same thing as a picture, 2835 × 2835 px |
-| [`label/make_label.py`](label/make_label.py) | Builds the label, in millimeters |
-| [`label/render.py`](label/render.py) | Renders it to the PDF and PNG |
+| [`label/label-120mm.pdf`](label/label-120mm.pdf) | The print file, on black: a 120 × 120 mm page at 600 dpi |
+| [`label/label-white-120mm.pdf`](label/label-white-120mm.pdf) | The same sign on a white disc, for when the black ink runs low |
+| [`label/label-120mm.png`](label/label-120mm.png), [`label/label-white-120mm.png`](label/label-white-120mm.png) | Both as pictures, 2835 × 2835 px |
+| [`label/make_label.py`](label/make_label.py) | Builds both labels, in millimeters |
+| [`label/render.py`](label/render.py) | Renders them to the PDFs and PNGs |
 
 The art is a 118 mm circle with a 41 mm hole left bare for the hub, centered on the
 page. Every word sits at least 2 mm inside both edges, so a disc that lands a hair
