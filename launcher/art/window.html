@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Launcher art</title>
+<!--
+  The launcher's window art. render.py draws this page at 1x and 2x into
+  build/art-1x.png and build/art-2x.png; the launcher shows the one that
+  fits the screen and puts real buttons on the menu board.
+
+  Keep in step with src/launcher.c: the page is 760 x 460 (the window's
+  client area in logical pixels), the menu board sits at x 448..728,
+  y 24..404, the buttons go inside it, and the note line lives at
+  x 40..424, y 312..416, which stays clear of art.
+-->
+<style>
+@font-face { font-family: "Monoton"; src: url("../../tools/fonts/Monoton-Regular.ttf"); }
+@font-face { font-family: "Yellowtail"; src: url("../../tools/fonts/Yellowtail-Regular.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: url("../../tools/fonts/JetBrainsMono.ttf"); font-weight: 100 800; }
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 760px; height: 460px; background: #000; overflow: hidden; }
+body {
+  position: relative;
+  font-family: "JetBrains Mono", monospace;
+  color: #f6f1e4;
+  background: radial-gradient(ellipse 60% 80% at 26% 34%, #001a36 0%, #000 70%);
+}
+.open {
+  position: absolute; left: 36px; top: 26px;
+  font-family: "Monoton"; font-size: 21px; line-height: 1; color: #ffe2dc; word-spacing: 10px;
+  padding: 9px 16px 6px; border: 2px solid #cc3333; border-radius: 10px;
+  box-shadow: 0 0 8px #cc3333, 0 0 22px #cc3333, inset 0 0 8px rgba(204,51,51,.5);
+  text-shadow: 0 0 4px #ff8a80, 0 0 12px #cc3333, 0 0 26px #cc3333;
+}
+.script {
+  position: absolute; left: 34px; top: 88px;
+  font-family: "Yellowtail"; font-size: 46px; line-height: 1.1; color: #ffe7b0; white-space: nowrap;
+  text-shadow: 0 0 4px #e6b85c, 0 0 14px #cc9933, 0 0 34px #cc9933;
+}
+.logo { position: absolute; left: 38px; top: 168px; width: 320px; filter: drop-shadow(0 0 10px rgba(108,196,106,.5)); }
+.version {
+  position: absolute; left: 40px; top: 270px;
+  font-size: 18px; font-weight: 700; letter-spacing: .5px; color: #d8ebff;
+  text-shadow: 0 0 6px #5b9bd5, 0 0 16px #336699;
+}
+.version span { color: #e6b85c; text-shadow: 0 0 6px #cc9933; }
+.board {
+  position: absolute; left: 448px; top: 24px; width: 280px; height: 380px;
+  border: 2px solid #6cc46a; border-radius: 14px;
+  box-shadow: 0 0 10px #6cc46a, 0 0 26px #257321, inset 0 0 12px rgba(108,196,106,.35);
+  background: rgba(0,0,0,.85);
+}
+.board .head {
+  position: absolute; left: 0; right: 0; top: 14px; text-align: center;
+  font-family: "Monoton"; font-size: 17px; color: #e3f0fb; letter-spacing: 2px; word-spacing: 6px;
+  text-shadow: 0 0 4px #5b9bd5, 0 0 12px #5b9bd5, 0 0 24px #336699;
+}
+.floor {
+  position: absolute; left: 0; bottom: 0; width: 760px; height: 24px;
+  background: conic-gradient(#003366 25%, #f6f1e4 0 50%, #003366 0 75%, #f6f1e4 0) 0 0 / 24px 24px;
+  opacity: .9;
+}
+.cup { position: absolute; left: 236px; top: 18px; width: 52px; height: 52px; }
+</style>
+</head>
+<body>
+<p class="open">OPEN LATE</p>
+<p class="script">The Midnight Special</p>
+<img class="logo" src="../../assets/lockup-reversed-no-keyline.svg" alt="">
+<p class="version">Version 2.32.0 <span>·</span> Install Disc</p>
+<svg class="cup" viewBox="0 0 170 170">
+<defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+<path d="M34 86 H112 V124 Q112 150 86 150 H60 Q34 150 34 124 Z" stroke="#6cc46a" stroke-width="6"/>
+<path d="M112 96 H124 Q140 96 140 111 Q140 126 124 126 H112" stroke="#6cc46a" stroke-width="6"/>
+<path d="M22 160 H126" stroke="#6cc46a" stroke-width="6"/>
+<path d="M56 68 Q46 56 56 44 Q66 32 56 20" stroke="#e6b85c" stroke-width="5"/>
+<path d="M78 68 Q68 56 78 44 Q88 32 78 20" stroke="#e6b85c" stroke-width="5"/>
+<path d="M100 68 Q90 56 100 44 Q110 32 100 20" stroke="#e6b85c" stroke-width="5"/>
+</g>
+</svg>
+<div class="board"><p class="head">ON THE MENU</p></div>
+<div class="floor"></div>
+</body>
+</html>
