@@ -3,3 +3,6 @@ label/label-white.html
 label/proof-guides*.png
 __pycache__/
 launcher/build/
+disc/build/
+disc/cache/
+*.iso
