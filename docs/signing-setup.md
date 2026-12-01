@@ -20,7 +20,9 @@ gh api -X PUT repos/OWNER/REPO/environments/release
 ```
 
 Or: the repository's Settings, Environments, New environment, `release`. Adding required
-reviewers or a tag rule to the environment is fine; the workflow does not care.
+reviewers to the environment is fine. A branch or tag rule must allow both the branch
+you run the workflow from by hand (`main`) and tags named `pressing-*`, or the `sign`
+job is refused.
 
 ## 2. Three repository secrets
 

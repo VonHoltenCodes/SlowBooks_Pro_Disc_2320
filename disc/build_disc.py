@@ -19,6 +19,7 @@ import datetime as dt
 import gzip
 import hashlib
 import html
+import http.client
 import os
 import shutil
 import subprocess
@@ -114,7 +115,14 @@ def verify_assets(files: dict[str, Path], sums: dict[str, str]) -> dict[str, str
             continue
         got = sha256_file(path)
         if got != want:
-            problems.append(f"{name}: checksum mismatch\n    published {want}\n    downloaded {got}")
+            # Set the bad copy aside so the next run downloads it fresh.
+            bad = path.with_name(path.name + ".bad")
+            try:
+                path.replace(bad)
+                note = f"\n    set aside as {bad.name}; run again to download it fresh"
+            except OSError:
+                note = f"\n    delete {path} and run again to download it fresh"
+            problems.append(f"{name}: checksum mismatch\n    published {want}\n    downloaded {got}{note}")
             continue
         verified[name] = got
     if problems:
@@ -154,6 +162,8 @@ def download(url: str, dest: Path, always: bool = False) -> Path:
             raise BuildError(f"download failed: {url}: HTTP {e.code}") from e
     except urllib.error.URLError as e:
         raise BuildError(f"download failed: {url}: {e.reason}") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise BuildError(f"download failed: {url}: {e}; run again to resume it") from e
     part.replace(dest)
     return dest
 

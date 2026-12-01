@@ -70,8 +70,8 @@ static const ButtonSpec BUTTONS[NBUTTONS] = {
 
 #define TITLE L"SlowBooks Pro 2.32.0 Install Disc"
 #define NOTE_PORTABLE L"Copy the zip to your computer and extract it. It runs without installing."
-#define NOTE_32BIT L"SlowBooks Pro needs 64-bit Windows. This computer runs 32-bit Windows, " \
-                   L"so SlowBooks Pro cannot be installed or run on it."
+#define NOTE_32BIT L"SlowBooks Pro needs 64-bit Windows that runs x64 programs. This computer " \
+                   L"cannot run them, so SlowBooks Pro cannot be installed or run on it."
 
 /* ---- brand colors ---- */
 #define C_BLACK   RGB(0x00, 0x00, 0x00)
@@ -104,6 +104,7 @@ static wchar_t *g_root;            /* folder holding this .exe, ends with a back
 static UINT g_dpi = 96;
 static BOOL g_hc;                  /* high contrast is on */
 static BOOL g_is64;                /* Windows is 64-bit */
+static HWND g_lastFocus;           /* the button to give focus back to on activation */
 static HBITMAP g_artSrc;           /* the art at 1x or 2x, as decoded */
 static int g_artSrcScale;          /* 1 or 2 */
 static HBITMAP g_art;              /* the art scaled to the client area */
@@ -203,21 +204,40 @@ static wchar_t *need_file(const wchar_t *rel)
 static BOOL g_testHc, g_test32;
 #endif
 
+/* TRUE when this Windows can run the x64 installer and app: x64 Windows, or
+   Windows on ARM that emulates x64 (Windows 11; Windows 10 on ARM cannot). */
 static BOOL windows_is_64bit(void)
 {
-#ifdef _WIN64
-    return TRUE;
-#else
-    typedef BOOL (WINAPI *IsWow64Process_t)(HANDLE, PBOOL);
-    IsWow64Process_t fn = (IsWow64Process_t)(void *)GetProcAddress(
-        GetModuleHandleW(L"kernel32.dll"), "IsWow64Process");
-    BOOL wow = FALSE;
 #ifdef LAUNCHER_TEST
     if (g_test32) return FALSE;
 #endif
+    HMODULE k32 = GetModuleHandleW(L"kernel32.dll");
+
+    /* Windows 10 1511 and later: ask for the real machine type. */
+    typedef BOOL (WINAPI *IsWow64Process2_t)(HANDLE, USHORT *, USHORT *);
+    IsWow64Process2_t fn2 = (IsWow64Process2_t)(void *)GetProcAddress(k32, "IsWow64Process2");
+    USHORT proc = 0, native = 0;
+    if (fn2 && fn2(GetCurrentProcess(), &proc, &native)) {
+        if (native == 0x8664) return TRUE;              /* IMAGE_FILE_MACHINE_AMD64 */
+        if (native == 0xAA64) {                         /* IMAGE_FILE_MACHINE_ARM64 */
+            /* GetMachineTypeAttributes exists only on Windows 11, which is also
+               the first Windows on ARM to run x64 programs. */
+            typedef HRESULT (WINAPI *GetMachineTypeAttributes_t)(USHORT, int *);
+            GetMachineTypeAttributes_t gm = (GetMachineTypeAttributes_t)(void *)GetProcAddress(
+                k32, "GetMachineTypeAttributes");
+            int attrs = 0;
+            if (!gm || FAILED(gm(0x8664, &attrs))) return FALSE;
+            return (attrs & 1) != 0;                    /* UserEnabled */
+        }
+        return FALSE;                                   /* 32-bit x86 Windows */
+    }
+
+    /* Older Windows: a 32-bit program runs under WOW64 only on x64 Windows. */
+    typedef BOOL (WINAPI *IsWow64Process_t)(HANDLE, PBOOL);
+    IsWow64Process_t fn = (IsWow64Process_t)(void *)GetProcAddress(k32, "IsWow64Process");
+    BOOL wow = FALSE;
     if (!fn || !fn(GetCurrentProcess(), &wow)) return FALSE;
-    return wow;   /* a 32-bit program runs under WOW64 only on 64-bit Windows */
-#endif
+    return wow;
 }
 
 static BOOL high_contrast_on(void)
@@ -748,6 +768,8 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
     case WM_COMMAND:
+        /* Owner-draw buttons also send BN_DOUBLECLICKED; act once per click. */
+        if (lp && HIWORD(wp) != BN_CLICKED) break;
         switch (LOWORD(wp)) {
         case ID_INSTALL:  act_install();  return 0;
         case ID_PORTABLE: act_portable(); return 0;
@@ -763,6 +785,21 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         else draw_button(d);
         return TRUE;
     }
+    case WM_ACTIVATE:
+        /* A plain window does not keep its focused child across activation the
+           way a dialog does: remember it on the way out, restore it on return. */
+        if (LOWORD(wp) == WA_INACTIVE) {
+            HWND f = GetFocus();
+            if (button_index(f) >= 0) g_lastFocus = f;
+        } else {
+            HWND f = (g_lastFocus && IsWindowEnabled(g_lastFocus))
+                         ? g_lastFocus : button_by_id(g_is64 ? ID_INSTALL : ID_GUIDES);
+            if (f) {
+                SetFocus(f);
+                return 0;
+            }
+        }
+        break;
     case WM_ERASEBKGND:
         return 1;
     case WM_PAINT: {
@@ -899,6 +936,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show)
     layout();
     ShowWindow(g_wnd, show);
     UpdateWindow(g_wnd);
+    g_lastFocus = first;
     SetFocus(first);
     SendMessageW(g_wnd, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS | UISF_HIDEACCEL), 0);
 

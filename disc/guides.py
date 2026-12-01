@@ -189,17 +189,36 @@ def media_for(guides: list[Guide], src: Path) -> dict[str, str]:
             ref = m.group(1) or m.group(2)
             if urlsplit(ref).scheme:
                 continue
-            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(g.source), unquote(ref)))
+            ref = unquote(ref)
+            if ref.startswith("/"):  # a leading slash means the repo root, as on GitHub
+                resolved = posixpath.normpath(ref.lstrip("/"))
+            else:
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(g.source), ref))
             if resolved.startswith("..") or Path(resolved).suffix.lower() not in IMAGE_EXT:
                 continue
-            if (src / resolved).is_file():
+            path = (src / resolved).resolve()
+            if path.is_relative_to(src.resolve()) and path.is_file():
                 media[resolved] = "media/" + resolved
     return media
 
 
 _TAG = re.compile(r"<(a|img)\b([^>]*)>", re.IGNORECASE)
 _ATTR = re.compile(r"""\b(href|src)\s*=\s*("([^"]*)"|'([^']*)')""", re.IGNORECASE)
-_DANGER = re.compile(r"<(script|iframe|object|embed|link|style|form)\b.*?(</\1\s*>|/?>)", re.IGNORECASE | re.DOTALL)
+# Anything that could run, or load from the network, comes out of a guide:
+# first whole elements with their contents, then any stray opening or closing tag.
+_DANGER_BLOCK = re.compile(r"<(script|style|iframe|object|video|audio)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_DANGER_TAG = re.compile(
+    r"</?(script|style|iframe|object|embed|link|form|video|audio|source|track|picture|base|meta)\b[^>]*>",
+    re.IGNORECASE,
+)
+_ANY_TAG = re.compile(r"<[a-zA-Z][^>]*>")
+# Attributes that could load something or run something. A style attribute goes
+# only when it names a url(); tables use style="text-align: ..." for alignment.
+_RISKY_ATTR = re.compile(
+    r"""\s(?:srcset|poster|background|on[a-z]+)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)"""
+    r"""|\sstyle\s*=\s*(?:"[^"]*url\([^"]*"|'[^']*url\([^']*')""",
+    re.IGNORECASE,
+)
 _TITLE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
 
 NET_MARK = '<span class="net"> (internet)</span>'
@@ -230,7 +249,9 @@ def render_guide(
         output_format="html",
     )
     body = md.convert(text)
-    body = _DANGER.sub("", body)
+    body = _DANGER_BLOCK.sub("", body)
+    body = _DANGER_TAG.sub("", body)
+    body = _ANY_TAG.sub(lambda t: _RISKY_ATTR.sub("", t.group(0)), body)
 
     def fix_tag(tm: re.Match) -> str:
         name, attrs = tm.group(1).lower(), tm.group(2)

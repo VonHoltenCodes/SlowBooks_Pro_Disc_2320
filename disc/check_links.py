@@ -4,7 +4,7 @@
     python3 disc/check_links.py path/to/SlowBooks_Pro_2.32.0.iso
 
 Reads the image with isoinfo (Rock Ridge and Joliet names both), takes
-every .html and .css file out of it, and checks that each relative link and
+every .html, .css and .svg file out of it, and checks that each relative link and
 picture resolves to a file on the disc, that each #anchor exists in the page
 it points to, and that nothing on the pages would load from the network.
 Exits 1 and lists the problems if anything is off.
@@ -18,7 +18,8 @@ import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
-HREF = re.compile(r"""\b(href|src)\s*=\s*"([^"]*)\"""", re.IGNORECASE)
+HREF = re.compile(r"""\b(href|src|poster)\s*=\s*"([^"]*)\"""", re.IGNORECASE)
+SRCSET = re.compile(r"""\bsrcset\s*=\s*"([^"]*)\"""", re.IGNORECASE)
 CSS_URL = re.compile(r"""url\(\s*["']?([^"')]+)""")
 IDS = re.compile(r"""\bid="([^"]+)\"""")
 
@@ -49,19 +50,24 @@ def check(iso: str) -> list[str]:
     files = rr
 
     pages: dict[str, str] = {}
-    for path in sorted(p for p in files if p.endswith((".html", ".css"))):
+    for path in sorted(p for p in files if p.endswith((".html", ".css", ".svg"))):
         pages[path] = isoinfo("-R", "-x", "/" + path, "-i", iso).decode("utf-8")
     ids = {p: set(IDS.findall(t)) for p, t in pages.items() if p.endswith(".html")}
 
     for path, text in pages.items():
         base = posixpath.dirname(path)
         refs = [(a.lower(), u) for a, u in HREF.findall(text)]
+        refs = [(a if a != "poster" else "src", u) for a, u in refs]
         refs += [("src", u) for u in CSS_URL.findall(text)]
+        for srcset in SRCSET.findall(text):
+            refs += [("src", c.split()[0]) for c in srcset.split(",") if c.strip()]
         for attr, url in refs:
             url = url.replace("&amp;", "&")
             parts = urlsplit(url)
+            if parts.scheme == "data":
+                continue  # inline data, not a network load
             if parts.scheme or url.startswith("//"):
-                if attr == "src" or path.endswith(".css") or 'rel="stylesheet"' in url:
+                if attr == "src" or path.endswith((".css", ".svg")) or 'rel="stylesheet"' in url:
                     problems.append(f"{path}: loads from the network: {url}")
                 elif parts.scheme not in ("https", "http", "mailto"):
                     problems.append(f"{path}: odd link: {url}")

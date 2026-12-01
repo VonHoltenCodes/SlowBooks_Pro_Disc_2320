@@ -191,6 +191,7 @@ ul.guides .file { display: block; color: var(--muted); font-size: .85rem; font-f
   .bar, .skip, nav.crumbs, .sign { display: none !important; }
   main, footer.foot { max-width: none; padding: 0; }
   h1, h2, h3, h4, h5, h6, strong, th { color: #000 !important; text-shadow: none !important; }
+  footer.foot, .lede, ul.guides .file { color: #000 !important; }
   h2 { border-bottom-color: #000; }
   a, a:visited { color: #000 !important; }
   a.ext[href^="http"]::after { content: " <" attr(href) ">"; font-size: .85em; overflow-wrap: anywhere; }

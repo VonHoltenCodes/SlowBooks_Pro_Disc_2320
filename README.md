@@ -105,9 +105,9 @@ python3 make_label.py && python3 render.py
 
 The disc image goes up on this repo's
 [releases page](https://github.com/VonHoltenCodes/SlowBooks_Pro_Disc_2320/releases)
-when it is cut. Or build it yourself: one command fetches the 2.32.0 release files,
-checks every one, lays out the disc and writes the image. How to build it, burn it
-to a CD and check a burned disc is all in [`disc/README.md`](disc/README.md).
+when it is cut. Once 2.32.0 is released you can also build it yourself:
+[`disc/README.md`](disc/README.md) has the steps, from fetching and checking the
+release files to writing the image, burning it to a CD and checking a burned disc.
 
 On the disc:
 

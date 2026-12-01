@@ -13,7 +13,7 @@ name: Disc
 #                           checksum and the label
 #
 # Run it by hand (Actions > Disc > Run workflow), or push a tag named pressing-<name>.
-# A pressing tag always publishes; a manual run publishes only when asked to.
+# A pressing tag always publishes; a manual run publishes only when asked to, and only from main.
 
 on:
   workflow_dispatch:
@@ -303,7 +303,8 @@ jobs:
   publish:
     name: Publish the pressing
     needs: [launcher, disc]
-    if: needs.launcher.outputs.publish == 'true'
+    # A pressing tag, or a manual run from main: never a release from another branch.
+    if: needs.launcher.outputs.publish == 'true' && (github.event_name == 'push' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -340,7 +341,8 @@ jobs:
           The SlowBooks Pro ${version} install disc, as a disc image.
 
           The installers on it are the files of the product's ${TAG} release, copied as they are.
-          It reads on Windows, macOS and Linux, and needs no internet.
+          It reads on Windows, macOS and Linux. The installers and the guides need no internet;
+          Start Here on the disc names the few steps that do.
 
           - \`${ISO}\`: the disc image, ready to burn to a CD
           - \`${ISO}.sha256\`: its checksum

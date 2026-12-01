@@ -18,9 +18,9 @@ Each button's name is its label, so screen readers read it as written. When high
 contrast is on, the window drops the neon and uses plain buttons in your system
 colors.
 
-SlowBooks Pro is a 64-bit program. On 32-bit Windows the Install and Portable
-buttons are turned off and the window says why; the guides and the disc are still
-there to read.
+SlowBooks Pro is a 64-bit x64 program. On Windows that cannot run x64 programs
+(32-bit Windows, or Windows 10 on ARM) the Install and Portable buttons are turned
+off and the window says why; the guides and the disc are still there to read.
 
 ## What it does not do
 

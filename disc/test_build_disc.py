@@ -49,6 +49,7 @@ def test_verify_refuses_mismatch(tmp_path):
     f.write_bytes(b"tampered")
     with pytest.raises(B.BuildError, match="REFUSING"):
         B.verify_assets({"one.exe": f}, {"one.exe": _sha(b"installer")})
+    assert not f.exists() and (tmp_path / "one.exe.bad").exists()  # the next run downloads it fresh
 
 
 def test_verify_refuses_missing_sum(tmp_path):
@@ -159,8 +160,38 @@ def test_render_marks_external_and_drops_web_pictures(tmp_path):
     assert 'href="banking.html"' in g.body
     assert 'class="ext" href="https://www.slowbookspro.com">site</a><span class="net">' in g.body
     assert "<img" not in g.body and "img.example.com" in g.body
-    assert "<script" not in g.body
+    assert "<script" not in g.body and "alert(1)" not in g.body
     assert "option-2-native-install-linux" in g.ids
+
+
+def test_render_strips_everything_that_could_load_or_run(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "x.md").write_text(
+        "# X\n\n<style>body{background:url(https://e.example/a.png)}</style>\n\n"
+        '<p onclick="go()" style="background:url(https://e.example/b.png)">hi</p>\n\n'
+        '<video poster="https://e.example/p.png"><source src="https://e.example/v.mp4"></video>\n\n'
+        '<img src="a.png" srcset="https://e.example/a2.png 2x" alt="a">\n\n'
+        "| a |\n|:-:|\n| 1 |\n"
+    )
+    g = G.Guide("docs/x.md", "x")
+    G.render_guide(g, tmp_path, {}, {"docs/a.png": "media/docs/a.png"}, set(), TAG)
+    assert "e.example" not in g.body
+    assert "onclick" not in g.body and "srcset" not in g.body and "<video" not in g.body
+    assert ">hi</p>" in g.body
+    assert "text-align: center" in g.body  # table alignment survives
+
+
+def test_media_reads_only_inside_the_repo(tmp_path):
+    src = tmp_path / "repo"
+    (src / "docs").mkdir(parents=True)
+    (src / "shots").mkdir()
+    (src / "shots" / "a.png").write_bytes(b"png")
+    (tmp_path / "outside.png").write_bytes(b"png")
+    (src / "docs" / "x.md").write_text(
+        f"# X\n\n![a](/shots/a.png) ![b](../../outside.png) ![c]({tmp_path / 'outside.png'})\n"
+    )
+    media = G.media_for([G.Guide("docs/x.md", "x")], src)
+    assert media == {"shots/a.png": "media/shots/a.png"}
 
 
 # --------------------------------------------------------------- layout
