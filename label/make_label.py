@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds label.html (direction A, "the neon sign") for the SlowBooks Pro 2.32.0 install disc.
+"""Builds the neon-sign label for the SlowBooks Pro 2.32.0 install disc, in two grounds:
+label.html (black, the midnight one) and label-white.html (white).
 
 Design units are millimetres: viewBox 0 0 120 120, disc centre (60, 60).
 Printable band r 20.5..59; words + logo kept inside r 22.5..56.5.
@@ -19,6 +20,37 @@ NAVY, NAVY_D = "#003366", "#002244"
 GREEN, GREEN_G = "#257321", "#6cc46a"
 GOLD, GOLD_L = "#cc9933", "#e6b85c"
 CREAM, BLUE, RED = "#f6f1e4", "#5b9bd5", "#cc3333"
+
+# The two grounds. "night" is neon on black; "day" is the same sign on a white disc,
+# where light cannot glow, so the lettering is solid brand color with a soft tint behind it.
+THEMES = {
+    "night": dict(
+        out="label.html", bg=None, lockup="lockup-reversed-no-keyline.svg",
+        check=CREAM, check_op=0.92,
+        rim="#ffe3a6", hub1="#c9f5c4", hub2="#bcdcff",
+        open="#ffb3a8", small=CREAM, url=GOLD_L,
+        cup="#d6e9ff", steam="#fff3dc",
+        script="#ffe7b0", version="#d8ebff", install=CREAM,
+        stub=CREAM,
+        glows=dict(gRed=(RED, RED, 0.35, 1.4, 0.95), gGold=(GOLD_L, GOLD, 0.4, 1.6, 0.9),
+                   gBlue=(BLUE, BLUE, 0.3, 1.2, 0.85), gGoldSoft=(GOLD_L, GOLD, 0.3, 1.0, 0.7),
+                   gGoldRing=(GOLD_L, GOLD, 0.3, 1.0, 0.9), gGreenRing=(GREEN_G, GREEN, 0.3, 1.1, 1.0),
+                   gBlueRing=(BLUE, NAVY, 0.25, 0.8, 0.8)),
+    ),
+    "day": dict(
+        out="label-white.html", bg="#ffffff", lockup="lockup.svg",
+        check=NAVY, check_op=1.0,
+        rim=GOLD, hub1=GREEN, hub2=BLUE,
+        open=RED, small=NAVY, url=GREEN,
+        cup=NAVY, steam=GOLD,
+        script="#b07d1f", version=NAVY, install=NAVY,
+        stub=CREAM,
+        glows=dict(gRed=("#f3b4ae", "#f7d0cc", 0.3, 1.2, 0.8), gGold=("#f0d79a", "#f6e6bd", 0.35, 1.4, 0.8),
+                   gBlue=("#b9d3ee", "#d5e4f5", 0.3, 1.1, 0.8), gGoldSoft=("#f0d79a", "#f6e6bd", 0.25, 0.9, 0.7),
+                   gGoldRing=("#f0d79a", "#f6e6bd", 0.25, 0.9, 0.8), gGreenRing=("#b5dcb3", "#d4ecd2", 0.25, 1.0, 0.9),
+                   gBlueRing=("#b9d3ee", "#d5e4f5", 0.2, 0.7, 0.7)),
+    ),
+}
 
 # font cap-height ratios (from the font files)
 CAP_MONO = 0.73       # JetBrains Mono 730/1000
@@ -67,7 +99,8 @@ def glow_filter(fid, near, far, sd_near=0.38, sd_far=1.5, far_op=0.9):
     </filter>"""
 
 
-def build():
+def build(theme="night"):
+    T = THEMES[theme]
     paths = []      # <path> defs for textPaths
     art = []        # drawn elements
 
@@ -88,36 +121,36 @@ def build():
         checks.append(f"M{p0[0]:.3f},{p0[1]:.3f}L{q0[0]:.3f},{q0[1]:.3f}"
                       f"A60,60 0 0 1 {q1[0]:.3f},{q1[1]:.3f}L{p1[0]:.3f},{p1[1]:.3f}"
                       f"A57.15,57.15 0 0 0 {p0[0]:.3f},{p0[1]:.3f}Z")
-    art.append(f'<path d="{"".join(checks)}" fill="{CREAM}" opacity="0.92"/>')
-    art.append(f'<circle cx="60" cy="60" r="55.9" fill="none" stroke="#ffe3a6" stroke-width="0.55" filter="url(#gGoldRing)"/>')
+    art.append(f'<path d="{"".join(checks)}" fill="{T['check']}" opacity="{T['check_op']}"/>')
+    art.append(f'<circle cx="60" cy="60" r="55.9" fill="none" stroke="{T['rim']}" stroke-width="0.55" filter="url(#gGoldRing)"/>')
 
     # ---------- hub: green neon tube + thin blue tube ----------
-    art.append(f'<circle cx="60" cy="60" r="23.35" fill="none" stroke="#c9f5c4" stroke-width="0.5" filter="url(#gGreenRing)"/>')
-    art.append(f'<circle cx="60" cy="60" r="24.9" fill="none" stroke="#bcdcff" stroke-width="0.3" filter="url(#gBlueRing)" opacity="0.95"/>')
+    art.append(f'<circle cx="60" cy="60" r="23.35" fill="none" stroke="{T['hub1']}" stroke-width="0.5" filter="url(#gGreenRing)"/>')
+    art.append(f'<circle cx="60" cy="60" r="24.9" fill="none" stroke="{T['hub2']}" stroke-width="0.3" filter="url(#gBlueRing)" opacity="0.95"/>')
 
     # ---------- top: OPEN LATE (the one red sign) ----------
     cap = 4.4
-    tp("pOpen", arc_top(49.4, -90, 60), "OPEN LATE", "monoton", cap / CAP_MONOTON, "#ffb3a8",
+    tp("pOpen", arc_top(49.4, -90, 60), "OPEN LATE", "monoton", cap / CAP_MONOTON, T["open"],
        ls=0.3, filt="gRed", extra=' word-spacing="2.2"')
 
     # small flanks on the top arc (cream mono, outward)
     small = 2.1 / CAP_MONO
-    tp("pOS", arc_top(50.55, -147, 45), "Windows · macOS · Linux", "mono", small, CREAM, ls=0.32)
-    tp("pFree", arc_top(50.55, -33, 45), "FREE AND SOURCE-AVAILABLE", "mono", small, CREAM, ls=0.32)
+    tp("pOS", arc_top(50.55, -147, 45), "Windows · macOS · Linux", "mono", small, T["small"], ls=0.32)
+    tp("pFree", arc_top(50.55, -33, 45), "FREE AND SOURCE-AVAILABLE", "mono", small, T["small"], ls=0.32)
 
     # ---------- bottom rim: url + flanks (inward) ----------
     url_size = 2.6 / CAP_MONO
-    tp("pUrl", arc_bottom(53.3, 90, 40), "slowbookspro.com", "mono b", url_size, GOLD_L, ls=0.4)
-    tp("pDate", arc_bottom(52.9, 140, 30), "DECEMBER 1, 2026", "mono", small, CREAM, ls=0.32)
-    tp("pPress", arc_bottom(52.9, 40, 30), "FIRST PRESSING", "mono", small, CREAM, ls=0.32)
+    tp("pUrl", arc_bottom(53.3, 90, 40), "slowbookspro.com", "mono b", url_size, T["url"], ls=0.4)
+    tp("pDate", arc_bottom(52.9, 140, 30), "DECEMBER 1, 2026", "mono", small, T["small"], ls=0.32)
+    tp("pPress", arc_bottom(52.9, 40, 30), "FIRST PRESSING", "mono", small, T["small"], ls=0.32)
 
     # ---------- 9 o'clock: neon coffee cup ----------
     cup = (f'<g transform="translate({C - 38.5},{C + 0.6})" fill="none" stroke-linecap="round" stroke-linejoin="round">'
-           f'<g stroke="#d6e9ff" stroke-width="0.55" filter="url(#gBlue)">'
+           f'<g stroke="{T['cup']}" stroke-width="0.55" filter="url(#gBlue)">'
            f'<path d="M-4.4,-1.6 H4.4 L3.5,3.6 Q3.3,4.6 2.3,4.6 H-2.3 Q-3.3,4.6 -3.5,3.6 Z"/>'
            f'<path d="M4.25,-0.7 C7.2,-0.9 7.2,3.1 3.6,3.0"/>'
            f'<path d="M-6,6 H6"/></g>'
-           f'<g stroke="#fff3dc" stroke-width="0.45" filter="url(#gGoldSoft)">'
+           f'<g stroke="{T['steam']}" stroke-width="0.45" filter="url(#gGoldSoft)">'
            f'<path d="M-2,-3 c-1,-1.1 1,-1.9 0,-3 c-1,-1.1 1,-1.9 0,-3"/>'
            f'<path d="M0.4,-3 c-1,-1.1 1,-1.9 0,-3 c-1,-1.1 1,-1.9 0,-3"/>'
            f'<path d="M2.8,-3 c-1,-1.1 1,-1.9 0,-3 c-1,-1.1 1,-1.9 0,-3"/></g></g>')
@@ -126,7 +159,7 @@ def build():
     # ---------- 3 o'clock: guest-check stub for hand numbering ----------
     gx, gw, gh = C + 28.6, 19.6, 8.4
     gy = C - gh / 2
-    art.append(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="0.7" fill="{CREAM}"/>')
+    art.append(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="0.7" fill="{T['stub']}"/>')
     art.append(f'<rect x="{gx + 0.8}" y="{gy + 0.8}" width="{gw - 1.6}" height="{gh - 1.6}" rx="0.3" fill="none" '
                f'stroke="{NAVY}" stroke-width="0.3"/>')
     ncap = 2.2
@@ -135,7 +168,7 @@ def build():
     art.append(f'<path d="M{gx + 7.0},{C + ncap / 2 + 0.25} H{gx + gw - 2.0}" stroke="{NAVY}" stroke-width="0.3"/>')
 
     # ---------- logo above the hole ----------
-    vb, body = inner_svg("lockup-reversed.svg")
+    vb, body = inner_svg(T["lockup"])
     vbx = [float(v) for v in vb.split()]
     W = 54.0
     H = W * vbx[3] / vbx[2]
@@ -143,13 +176,13 @@ def build():
     art.append(f'<svg x="{x:.3f}" y="{y:.3f}" width="{W}" height="{H:.3f}" viewBox="{vb}" overflow="visible">{body}</svg>')
 
     # ---------- below the hole: script, version, install disc ----------
-    art.append(f'<text class="script" x="60" y="{C + 31.2}" font-size="8.2" fill="#ffe7b0" text-anchor="middle" '
+    art.append(f'<text class="script" x="60" y="{C + 31.2}" font-size="8.2" fill="{T['script']}" text-anchor="middle" '
                f'filter="url(#gGold)">The Midnight Special</text>')
     vcap = 3.9
-    art.append(f'<text class="monoton" x="60" y="{C + 40.9}" font-size="{vcap / CAP_MONOTON:.3f}" fill="#d8ebff" '
+    art.append(f'<text class="monoton" x="60" y="{C + 40.9}" font-size="{vcap / CAP_MONOTON:.3f}" fill="{T['version']}" '
                f'text-anchor="middle" letter-spacing="0.25" word-spacing="1.4" filter="url(#gBlue)">VERSION 2.32.0</text>')
     icap = 2.3
-    art.append(f'<text class="mono b" x="60" y="{C + 45.6}" font-size="{icap / CAP_MONO:.3f}" fill="{CREAM}" '
+    art.append(f'<text class="mono b" x="60" y="{C + 45.6}" font-size="{icap / CAP_MONO:.3f}" fill="{T['install']}" '
                f'text-anchor="middle" letter-spacing="0.9">INSTALL DISC</text>')
 
     fonts = f"""
@@ -157,15 +190,7 @@ def build():
   @font-face {{ font-family: Yellowtail; src: url("file://{FONTS}/Yellowtail-Regular.ttf"); }}
   @font-face {{ font-family: JBMono; src: url("file://{FONTS}/JetBrainsMono.ttf"); font-weight: 100 800; }}"""
 
-    filters = "".join([
-        glow_filter("gRed", RED, RED, 0.35, 1.4, 0.95),
-        glow_filter("gGold", GOLD_L, GOLD, 0.4, 1.6, 0.9),
-        glow_filter("gBlue", BLUE, BLUE, 0.3, 1.2, 0.85),
-        glow_filter("gGoldSoft", GOLD_L, GOLD, 0.3, 1.0, 0.7),
-        glow_filter("gGoldRing", GOLD_L, GOLD, 0.3, 1.0, 0.9),
-        glow_filter("gGreenRing", GREEN_G, GREEN, 0.3, 1.1, 1.0),
-        glow_filter("gBlueRing", BLUE, NAVY, 0.25, 0.8, 0.8),
-    ])
+    filters = "".join(glow_filter(k, *v) for k, v in T["glows"].items())
 
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -191,16 +216,17 @@ def build():
   </defs>
   <rect width="120" height="120" fill="#fff"/>
   <g clip-path="url(#disc)">
-    <circle cx="60" cy="60" r="59" fill="url(#bg)"/>
+    <circle cx="60" cy="60" r="59" fill="{T['bg'] or 'url(#bg)'}"/>
     {chr(10).join("    " + a for a in art)}
   </g>
   <circle cx="60" cy="60" r="20.5" fill="#fff"/>
 </svg>
 </body></html>
 """
-    (HERE / "label.html").write_text(html)
-    print("wrote", HERE / "label.html")
+    (HERE / T["out"]).write_text(html)
+    print("wrote", HERE / T["out"])
 
 
 if __name__ == "__main__":
-    build()
+    for name in THEMES:
+        build(name)
