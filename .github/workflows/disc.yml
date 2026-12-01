@@ -50,7 +50,7 @@ defaults:
 jobs:
   launcher:
     name: Build the launcher
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # the art step needs a browser, and Playwright names the Ubuntu releases it supports
     timeout-minutes: 15
     outputs:
       tag: ${{ steps.params.outputs.tag }}
