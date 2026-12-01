@@ -48,7 +48,7 @@ Microsoft during the install. Most already have it.)
 | ✅ | **The label.** Print-ready, in [`label/`](label/). |
 | ✅ | **The launcher.** Pick what you want, it runs the installer straight off the disc. Built by this repo, in [`launcher/`](launcher/). |
 | ✅ | **The disc builder.** Takes the release files byte for byte, checks them against the release's own checksums, and cuts the image. In [`disc/`](disc/). |
-| ⏳ | **The disc image.** Cut by this repo's workflow when 2.32.0 is released, with a signed launcher. |
+| ✅ | **The disc image.** Cut from the 2.32.0 release files, with a signed launcher. [Download it](https://github.com/VonHoltenCodes/SlowBooks_Pro_Disc_2320/releases/tag/pressing-first) and burn your own. |
 | ⏳ | **The first pressing.** A small numbered run, printed and burned by hand. |
 
 When the last box is checked, this repository gets its final commit and is archived.
